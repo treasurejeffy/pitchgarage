@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Submit Your Pitch | PitchGarage</title>
+
+  <!-- Tailwind + Fonts + Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Sonner Toasts -->
+  <script src="https://unpkg.com/sonner@latest/dist/sonner.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/sonner@latest/dist/styles.css" />
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+
+    window.firebaseExports = {
+      initializeApp,
+      getFirestore,
+      collection,
+      addDoc,
+      serverTimestamp
+    };
+  </script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            grotesk: ['Space Grotesk', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            primary: '#fbbf24',
+            primaryDark: '#f59e0b',
+            secondary: '#fcd34d',
+            accent: '#fde047',
+            dark: '#0f172a',
+            darker: '#020617',
+            gray: {
+              custom: '#A4A8AF',
+              dark: '#1e293b',
+            }
+          },
+          animation: {
+            'float': 'float 6s ease-in-out infinite',
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'slide-in': 'slideIn 0.3s ease-out forwards',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-20px)' },
+            },
+            slideIn: {
+              '0%': { opacity: '0', transform: 'translateX(20px)' },
+              '100%': { opacity: '1', transform: 'translateX(0)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .gradient-text {
+      background: linear-gradient(135deg, #fbbf24 0%, #fcd34d 50%, #fde047 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    }
+    .input-focus {
+      transition: all 0.3s ease;
+    }
+    .input-focus:focus {
+      outline: none;
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25);
+      background-color: #0f172a;
+    }
+    .success-check {
+      animation: checkmark 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    @keyframes checkmark {
+      0%   { transform: scale(0) rotate(-45deg); opacity: 0; }
+      50%  { transform: scale(1.2) rotate(10deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .tab-content {
+      display: none;
+      animation: slideIn 0.3s ease-out forwards;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .progress-bar {
+      height: 4px;
+      background: rgba(251, 191, 36, 0.2);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #fbbf24 0%, #fcd34d 100%);
+      transition: width 0.3s ease;
+    }
+  </style>
+</head>
+<body class="bg-darker text-light font-inter antialiased min-h-screen">
+
+<!-- NAVIGATION -->
+<nav class="fixed top-0 w-full z-50 bg-darker/80 backdrop-blur-xl border-b border-gray-dark/50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-20">
+      <div class="flex items-center justify-center gradient-bg p-2 rounded-full shadow-lg shadow-primary/30">
+        <img src="/assets/logo.png" alt="PitchGarage" class="h-12 w-12 rounded-full object-cover"/>
+      </div>
+
+      <div class="hidden md:flex items-center gap-10">
+        <a href="/" class="text-gray-custom hover:text-white transition font-medium">Home</a>
+        <a href="/about.html" class="text-gray-custom hover:text-white transition font-medium">About</a>
+        <a href="/pitches.html" class="text-gray-custom hover:text-white transition font-medium">Pitches</a>
+        <a href="/blog.html" class="text-gray-custom hover:text-white transition font-medium">Blog</a>
+        <a href="/contact.html" class="text-gray-custom hover:text-white transition font-medium">Contact</a>
+        <a href="/member.html" class="gradient-bg text-white px-7 py-3 rounded-full font-semibold hover:opacity-90 transition shadow-lg shadow-primary/30">
+          Join as Member
+        </a>
+      </div>
+
+      <button id="mobile-toggle" class="md:hidden text-gray-custom">
+        <i class="fas fa-bars text-2xl"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden md:hidden bg-dark border-t border-gray-dark/50">
+    <div class="px-4 py-6 space-y-4">
+      <a href="/" class="block text-gray-custom hover:text-white transition font-medium">Home</a>
+      <a href="/about.html" class="block text-gray-custom hover:text-white transition font-medium">About</a>
+      <a href="/pitches.html" class="block text-gray-custom hover:text-white transition font-medium">Pitches</a>
+      <a href="/blog.html" class="block text-gray-custom hover:text-white transition font-medium">Blog</a>
+      <a href="/contact.html" class="block text-gray-custom hover:text-white transition font-medium">Contact</a>
+      <a href="/member.html" class="gradient-bg text-white px-7 py-3 rounded-full font-semibold hover:opacity-90 transition shadow-lg shadow-primary/30 block text-center">
+        Join as Member
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<section class="pt-32 pb-24 px-4 sm:px-6 lg:px-8 min-h-screen flex items-center">
+  <div class="max-w-3xl mx-auto w-full relative">
+
+    <!-- Floating background blobs -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute -top-20 -left-20 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float"></div>
+      <div class="absolute bottom-10 right-10 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float" style="animation-delay: 3s;"></div>
+    </div>
+
+    <div class="relative bg-gradient-to-br from-dark to-gray-dark/80 border border-gray-dark/60 rounded-3xl p-6 sm:p-8 md:p-12 shadow-2xl shadow-primary/10 backdrop-blur-sm">
+
+      <div class="text-center mb-8">
+        <div class="inline-block px-5 py-2 bg-primary/10 border border-primary/30 rounded-full mb-4">
+          <span class="text-primary font-semibold text-sm uppercase tracking-wider">Start Your Journey</span>
+        </div>
+        <h1 class="text-4xl md:text-5xl font-bold font-grotesk mb-4 text-white">
+          Pitch Your <span class="gradient-text">Big Idea</span>
+        </h1>
+        <p class="text-gray-custom text-lg">
+          Share your vision with our community. Get feedback, find collaborators, and turn your idea into reality.
+        </p>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div class="mb-8">
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill" style="width: 50%;"></div>
+        </div>
+        <div class="flex justify-between mt-2 text-xs text-gray-custom">
+          <span id="stepIndicator">Step 1 of 2</span>
+          <span id="stepName">Personal Information</span>
+        </div>
+      </div>
+
+      <!-- TAB NAVIGATION -->
+      <div class="flex gap-2 mb-8 overflow-x-auto">
+        <button type="button" id="tab1Btn" class="tab-btn flex-1 min-w-max px-6 py-4 rounded-xl font-semibold text-sm transition-all border-2 border-primary bg-primary/20 text-white">
+          <i class="fas fa-user mr-2"></i>
+          Personal Info
+        </button>
+        <button type="button" id="tab2Btn" class="tab-btn flex-1 min-w-max px-6 py-4 rounded-xl font-semibold text-sm transition-all border-2 border-gray-dark bg-transparent text-gray-custom">
+          <i class="fas fa-lightbulb mr-2"></i>
+          Pitch Details
+        </button>
+      </div>
+
+      <!-- FORM -->
+      <form id="pitchForm">
+
+        <!-- TAB 1: PERSONAL INFORMATION -->
+        <div id="tab1" class="tab-content active space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="firstName" class="block text-sm font-medium text-gray-custom mb-2">First Name <span class="text-red-400">*</span></label>
+              <input type="text" id="firstName" required class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+            </div>
+            <div>
+              <label for="lastName" class="block text-sm font-medium text-gray-custom mb-2">Last Name <span class="text-red-400">*</span></label>
+              <input type="text" id="lastName" required class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+            </div>
+          </div>
+
+          <div>
+            <label for="nickname" class="block text-sm font-medium text-gray-custom mb-2">Nickname <span class="text-xs text-gray-custom">(Optional)</span></label>
+            <input type="text" id="nickname" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="careerPosition" class="block text-sm font-medium text-gray-custom mb-2">Career Position <span class="text-red-400">*</span></label>
+              <input type="text" id="careerPosition" required placeholder="e.g., Software Engineer, Entrepreneur" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+            </div>
+            <div>
+              <label for="city" class="block text-sm font-medium text-gray-custom mb-2">Residential City <span class="text-red-400">*</span></label>
+              <input type="text" id="city" required placeholder="e.g., Lagos, Abuja" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label for="email" class="block text-sm font-medium text-gray-custom mb-2">Email Address <span class="text-red-400">*</span></label>
+              <input type="email" id="email" required class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+            </div>
+            <div>
+              <label for="phone" class="block text-sm font-medium text-gray-custom mb-2">Phone Number <span class="text-red-400">*</span></label>
+              <input type="tel" id="phone" required placeholder="+234 80x xxx xxxx" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-custom mb-2">Portrait Picture <span class="text-red-400">*</span></label>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+              <div id="preview" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 border-gray-dark overflow-hidden bg-gray-800 flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-user text-4xl sm:text-5xl text-gray-custom"></i>
+              </div>
+              <div class="flex-1 w-full sm:w-auto">
+                <input type="file" id="portrait" accept="image/*" required class="block w-full text-sm text-gray-custom file:mr-4 file:py-3 file:px-5 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary/20 file:text-primary hover:file:bg-primary/30 transition file:cursor-pointer cursor-pointer"/>
+                <p class="text-xs text-gray-custom mt-2">Square photo recommended • Max 2MB • JPG/PNG</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4">
+            <button type="button" id="nextBtn" class="w-full gradient-bg text-white py-4 px-8 rounded-full font-semibold text-lg hover:opacity-90 transition shadow-lg shadow-primary/40 flex items-center justify-center gap-3">
+              <span>Continue to Pitch Details</span>
+              <i class="fas fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: PITCH INFORMATION -->
+        <div id="tab2" class="tab-content space-y-6">
+          <div>
+            <label for="ideaName" class="block text-sm font-medium text-gray-custom mb-2">Idea / Product Name <span class="text-red-400">*</span></label>
+            <input type="text" id="ideaName" required placeholder="Give your idea a catchy name" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+          </div>
+
+          <div>
+            <label for="description" class="block text-sm font-medium text-gray-custom mb-2">Description <span class="text-red-400">*</span></label>
+            <textarea id="description" required rows="4" placeholder="Briefly describe your idea in 2-3 sentences" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus resize-none"></textarea>
+          </div>
+
+          <div>
+            <label for="targetAudience" class="block text-sm font-medium text-gray-custom mb-2">Target Audience <span class="text-red-400">*</span></label>
+            <input type="text" id="targetAudience" required placeholder="e.g., Young professionals, Students, Small businesses" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus"/>
+          </div>
+
+          <div>
+            <label for="problem" class="block text-sm font-medium text-gray-custom mb-2">Problem the Idea Solves <span class="text-red-400">*</span></label>
+            <textarea id="problem" required rows="3" placeholder="What pain point or challenge does your idea address?" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus resize-none"></textarea>
+          </div>
+
+          <div>
+            <label for="solution" class="block text-sm font-medium text-gray-custom mb-2">Solution Overview <span class="text-red-400">*</span></label>
+            <textarea id="solution" required rows="4" placeholder="How does your idea solve the problem? What makes it unique?" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus resize-none"></textarea>
+          </div>
+
+          <div>
+            <label for="futureVision" class="block text-sm font-medium text-gray-custom mb-2">Future Vision / More Details <span class="text-red-400">*</span></label>
+            <textarea id="futureVision" required rows="5" placeholder="Where do you see this idea in 1-3 years? Any additional details you'd like to share?" class="w-full bg-darker border border-gray-dark rounded-lg px-5 py-4 text-white placeholder-gray-custom focus:outline-none input-focus resize-none"></textarea>
+          </div>
+
+          <div class="pt-4 flex gap-4">
+            <button type="button" id="backBtn" class="flex-1 border-2 border-gray-dark text-gray-custom py-4 px-8 rounded-full font-semibold text-lg hover:bg-gray-dark/30 transition flex items-center justify-center gap-3">
+              <i class="fas fa-arrow-left"></i>
+              <span>Back</span>
+            </button>
+            <button type="submit" id="submitBtn" class="flex-1 gradient-bg text-white py-4 px-8 rounded-full font-semibold text-lg hover:opacity-90 transition shadow-lg shadow-primary/40 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3">
+              <span id="btnText">Submit Pitch</span>
+              <i id="btnIcon" class="fas fa-rocket"></i>
+            </button>
+          </div>
+
+          <p class="text-center text-sm text-gray-custom mt-4">
+            By submitting, you agree to share your pitch with the PitchGarage community for feedback and collaboration opportunities.
+          </p>
+        </div>
+      </form>
+
+      <!-- SUCCESS STATE -->
+      <div id="successState" class="hidden text-center py-16">
+        <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-green-500/20 flex items-center justify-center border-4 border-green-500/30">
+          <i class="fas fa-check text-green-400 text-5xl success-check"></i>
+        </div>
+        <h2 class="text-3xl font-bold font-grotesk mb-4 text-green-400">Pitch Submitted Successfully!</h2>
+        <p class="text-lg text-gray-custom mb-8 max-w-md mx-auto">
+          Your pitch has been received and will be reviewed by our team. We'll reach out soon to discuss next steps and potential collaboration opportunities.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <a href="/pitches.html" class="inline-block gradient-bg text-white px-10 py-4 rounded-full font-semibold hover:opacity-90 transition">
+            View All Pitches
+          </a>
+          <a href="/" class="inline-block border border-primary text-primary px-10 py-4 rounded-full font-semibold hover:bg-primary/10 transition">
+            Back to Home
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-black py-16 px-4 sm:px-6 lg:px-8 border-t border-gray-dark/50">
+  <div class="max-w-7xl mx-auto text-center text-gray-custom text-sm">
+    © 2026 PitchGarage. Building the future, one validated idea at a time.
+  </div>
+</footer>
+
+<!-- JAVASCRIPT -->
+<script type="module">
+  const { initializeApp, getFirestore, collection, addDoc, serverTimestamp } = window.firebaseExports;
+
+  // ── REPLACE WITH YOUR REAL FIREBASE CONFIG ──────────────────────────
+  const firebaseConfig = {
+    apiKey:            "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    authDomain:        "your-project-id.firebaseapp.com",
+    projectId:         "your-project-id",
+    storageBucket:     "your-project-id.appspot.com",
+    messagingSenderId: "123456789012",
+    appId:             "1:123456789012:web:xxxxxxxxxxxxxxxxxxxxxx"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // ── REPLACE WITH YOUR CLOUDINARY CREDENTIALS ────────────────────────
+  const CLOUDINARY_CLOUD_NAME   = "your-cloud-name";          // ← from Cloudinary dashboard
+  const CLOUDINARY_UPLOAD_PRESET = "your-unsigned-preset";    // ← create unsigned preset
+
+  // ── DOM Elements ────────────────────────────────────────────────────
+  const form         = document.getElementById('pitchForm');
+  const preview      = document.getElementById('preview');
+  const fileInput    = document.getElementById('portrait');
+  const submitBtn    = document.getElementById('submitBtn');
+  const btnText      = document.getElementById('btnText');
+  const btnIcon      = document.getElementById('btnIcon');
+  const successState = document.getElementById('successState');
+  const nextBtn      = document.getElementById('nextBtn');
+  const backBtn      = document.getElementById('backBtn');
+  const tab1Btn      = document.getElementById('tab1Btn');
+  const tab2Btn      = document.getElementById('tab2Btn');
+  const tab1         = document.getElementById('tab1');
+  const tab2         = document.getElementById('tab2');
+  const progressFill = document.getElementById('progressFill');
+  const stepIndicator = document.getElementById('stepIndicator');
+  const stepName     = document.getElementById('stepName');
+
+  let currentTab = 1;
+
+  // ── Tab Navigation ────────────────────────────────────────────────
+  function showTab(tabNumber) {
+    currentTab = tabNumber;
+
+    if (tabNumber === 1) {
+      tab1.classList.add('active');
+      tab2.classList.remove('active');
+      tab1Btn.classList.add('border-primary', 'bg-primary/20', 'text-white');
+      tab1Btn.classList.remove('border-gray-dark', 'bg-transparent', 'text-gray-custom');
+      tab2Btn.classList.remove('border-primary', 'bg-primary/20', 'text-white');
+      tab2Btn.classList.add('border-gray-dark', 'bg-transparent', 'text-gray-custom');
+      progressFill.style.width = '50%';
+      stepIndicator.textContent = 'Step 1 of 2';
+      stepName.textContent = 'Personal Information';
+    } else {
+      tab1.classList.remove('active');
+      tab2.classList.add('active');
+      tab2Btn.classList.add('border-primary', 'bg-primary/20', 'text-white');
+      tab2Btn.classList.remove('border-gray-dark', 'bg-transparent', 'text-gray-custom');
+      tab1Btn.classList.remove('border-primary', 'bg-primary/20', 'text-white');
+      tab1Btn.classList.add('border-gray-dark', 'bg-transparent', 'text-gray-custom');
+      progressFill.style.width = '100%';
+      stepIndicator.textContent = 'Step 2 of 2';
+      stepName.textContent = 'Pitch Details';
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Validate Tab 1 with Toast Feedback ────────────────────────────
+  function validateTab1() {
+    const fields = [
+      { id: 'firstName', label: 'First Name' },
+      { id: 'lastName', label: 'Last Name' },
+      { id: 'careerPosition', label: 'Career Position' },
+      { id: 'city', label: 'Residential City' },
+      { id: 'email', label: 'Email Address' },
+      { id: 'phone', label: 'Phone Number' },
+    ];
+
+    for (const field of fields) {
+      const el = document.getElementById(field.id);
+      if (!el.value.trim()) {
+        toast.error(`Please enter ${field.label}`);
+        return false;
+      }
+    }
+
+    const email = document.getElementById('email').value.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      toast.error('Please enter a valid email address');
+      return false;
+    }
+
+    const file = fileInput.files[0];
+    if (!file) {
+      toast.error('Please upload a portrait picture');
+      return false;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Portrait image must be less than 2MB');
+      return false;
+    }
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file');
+      return false;
+    }
+
+    return true;
+  }
+
+  // ── Event Listeners ───────────────────────────────────────────────
+  nextBtn.addEventListener('click', () => {
+    if (validateTab1()) showTab(2);
+  });
+
+  backBtn.addEventListener('click', () => showTab(1));
+
+  tab1Btn.addEventListener('click', () => showTab(1));
+
+  tab2Btn.addEventListener('click', () => {
+    if (validateTab1()) showTab(2);
+  });
+
+  // Live portrait preview
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('File size must be less than 2MB');
+        fileInput.value = '';
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        toast.error('Please select an image file');
+        fileInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        preview.innerHTML = `<img src="${ev.target.result}" alt="Preview" class="w-full h-full object-cover"/>`;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preview.innerHTML = `<i class="fas fa-user text-4xl sm:text-5xl text-gray-custom"></i>`;
+    }
+  });
+
+  // ── Form Submission with Toast Feedback ───────────────────────────
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    submitBtn.disabled = true;
+    btnText.textContent = "Submitting...";
+    btnIcon.className = "fas fa-spinner fa-spin";
+    submitBtn.classList.add('opacity-70');
+
+    try {
+      // Get all values
+      const firstName       = document.getElementById('firstName').value.trim();
+      const lastName        = document.getElementById('lastName').value.trim();
+      const nickname        = document.getElementById('nickname').value.trim();
+      const careerPosition  = document.getElementById('careerPosition').value.trim();
+      const city            = document.getElementById('city').value.trim();
+      const email           = document.getElementById('email').value.trim();
+      const phone           = document.getElementById('phone').value.trim();
+      const ideaName        = document.getElementById('ideaName').value.trim();
+      const description     = document.getElementById('description').value.trim();
+      const targetAudience  = document.getElementById('targetAudience').value.trim();
+      const problem         = document.getElementById('problem').value.trim();
+      const solution        = document.getElementById('solution').value.trim();
+      const futureVision    = document.getElementById('futureVision').value.trim();
+      const file            = fileInput.files[0];
+
+      if (!file) throw new Error("Please upload a portrait picture");
+
+      // 1. Upload image to Cloudinary
+      btnText.textContent = "Uploading photo...";
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+      const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+        method: "POST",
+        body: formData
+      });
+
+      if (!cloudRes.ok) {
+        const errData = await cloudRes.json();
+        throw new Error(errData.error?.message || "Image upload failed");
+      }
+
+      const cloudData = await cloudRes.json();
+      const portraitUrl = cloudData.secure_url;
+
+      // 2. Save to Firestore
+      btnText.textContent = "Submitting pitch...";
+      await addDoc(collection(db, "pitches"), {
+        firstName,
+        lastName,
+        nickname,
+        careerPosition,
+        city,
+        email,
+        phone,
+        portraitUrl,
+        ideaName,
+        description,
+        targetAudience,
+        problem,
+        solution,
+        futureVision,
+        createdAt: serverTimestamp(),
+        status: "pending",
+        source: "website-pitch-form"
+      });
+
+      // Success
+      form.classList.add('hidden');
+      successState.classList.remove('hidden');
+
+      // Final progress
+      progressFill.style.width = "100%";
+      stepIndicator.textContent = "Completed";
+      stepName.textContent = "Pitch Submitted";
+
+      // Success toast
+      toast.success("Pitch submitted successfully!", {
+        description: "We'll review it and get back to you soon.",
+        duration: 6000,
+      });
+
+    } catch (err) {
+      console.error("Submission error:", err);
+
+      // Error toast
+      toast.error("Submission failed", {
+        description: err.message || "Something went wrong. Please try again.",
+        duration: 5000,
+      });
+
+      submitBtn.disabled = false;
+      btnText.textContent = "Submit Pitch";
+      btnIcon.className = "fas fa-rocket";
+      submitBtn.classList.remove('opacity-70');
+    }
+  });
+
+  // Mobile menu toggle
+  document.getElementById('mobile-toggle').addEventListener('click', () => {
+    document.getElementById('mobile-menu').classList.toggle('hidden');
+  });
+</script>
+
+</body>
+</html>
